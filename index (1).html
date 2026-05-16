@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scrabble Word Master 2024</title>
+    <style>
+        :root {
+            --primary-bg: #f0f9ff;
+            --header-color: #ff6b6b;
+            --true-btn: #4caf50;
+            --false-btn: #f44336;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--primary-bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+        }
+
+        .logo {
+            max-width: 250px;
+            height: auto;
+            margin-bottom: 20px;
+            border-radius: 15px;
+        }
+
+        .game-container {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+            border: 4px solid #ffde59;
+        }
+
+        h1 { color: var(--header-color); margin-bottom: 5px; }
+        .score { font-size: 1.2rem; font-weight: bold; color: #4a90e2; }
+
+        .word-display {
+            font-size: 4rem;
+            font-weight: 800;
+            margin: 40px 0;
+            color: #2c3e50;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+        }
+
+        .instruction { font-size: 1.1rem; margin-bottom: 20px; font-style: italic; }
+
+        .btn-group {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            color: white;
+        }
+
+        button:active { transform: scale(0.95); }
+
+        .true-btn { background-color: var(--true-btn); box-shadow: 0 6px #2e7d32; }
+        .false-btn { background-color: var(--false-btn); box-shadow: 0 6px #c62828; }
+
+        .audio-btn {
+            background: #4a90e2;
+            padding: 10px 20px;
+            font-size: 1rem;
+            margin-top: 20px;
+            box-shadow: 0 4px #2171c7;
+        }
+
+        #feedback {
+            margin-top: 20px;
+            font-weight: bold;
+            height: 24px;
+        }
+    </style>
+</head>
+<body>
+
+    <img src="https://ibb.co/xKxgQvfB" alt="School Logo" class="logo">
+
+    <div class="game-container">
+        <h1>Word Master!</h1>
+        <p class="score">Score: <span id="score-val">0</span></p>
+        
+        <p class="instruction">Is this a valid Scrabble word?</p>
+        <div class="word-display" id="word-box">READY?</div>
+
+        <div class="btn-group">
+            <button class="true-btn" onclick="checkAnswer(true)">TRUE</button>
+            <button class="false-btn" onclick="checkAnswer(false)">FALSE</button>
+        </div>
+
+        <button class="audio-btn" onclick="speakWord()">🔊 Pronounce (UK)</button>
+        
+        <div id="feedback"></div>
+    </div>
+
+    <script>
+        // Data extracted from THE CHEAT SHEET 2024
+        const validWords = [
+            "AA", "AS", "DE", "EW", "ID", "MA", "OD", "OW", "SI", "US", "AB", "AT", "DO", "EX", "IF", "ME", "OE", "OX", "SO", "UT",
+            "JO", "JOY", "JAGG", "JEED", "JIFF", "JOKE", "JUGS", "AJI", "JUG", "JAGS", "JEEP", "JIGS", "JOKY", "JUJU",
+            "QAT", "QI", "SUQ", "QAID", "QUAD", "AQUA", "QATS", "QUAG", "QIS", "QUA", "QADI", "CINQ", "QOPH", "QUAI",
+            "AX", "LEX", "SIX", "AXIL", "JEUX", "EXED", "OXID", "EX", "LOX", "SOX", "AXIS", "EXES", "JINX", "OXIM",
+            "ZA", "ZED", "BOZO", "GEEZ", "OUZO", "ZAPS", "ZING", "ADZ", "ZEE", "BUZZ", "GRIZ", "OYEZ", "ZEAL", "ZINS",
+            "TISANE", "ENTASIA", "INGESTA", "TAMEINS", "NASTIES", "TAENIAS", "SEATING", "INANEST", "SEITANS",
+            "SATIRE", "ARISTAE", "SERIATE", "SMARTIE", "TARRIES", "ASTERIA", "FAIREST", "ANESTRI", "ANTSIER"
+        ];
+
+        const fakeWords = [
+            "QU", "XZ", "YJ", "ZO", "BOPP", "VEXY", "JUK", "QIN", "ZOT", "AAR", "WUZY", "FEZZ", "QA", "JEV", "KAX"
+        ];
+
+        let currentWord = "";
+        let isReal = true;
+        let score = 0;
+
+        function nextWord() {
+            // 70% chance of a real word, 30% fake
+            isReal = Math.random() > 0.3;
+            if (isReal) {
+                currentWord = validWords[Math.floor(Math.random() * validWords.length)];
+            } else {
+                currentWord = fakeWords[Math.floor(Math.random() * fakeWords.length)];
+            }
+            
+            document.getElementById('word-box').innerText = currentWord;
+            document.getElementById('feedback').innerText = "";
+            
+            // Random color for each word to keep it attractive
+            const colors = ['#e91e63', '#9c27b0', '#673ab7', '#3f51b5', '#2196f3', '#009688', '#ff9800'];
+            document.getElementById('word-box').style.color = colors[Math.floor(Math.random() * colors.length)];
+        }
+
+        function checkAnswer(userGuess) {
+            const feedback = document.getElementById('feedback');
+            if (userGuess === isReal) {
+                score += 10;
+                feedback.innerText = "✅ Brilliant!";
+                feedback.style.color = "green";
+            } else {
+                score = Math.max(0, score - 5);
+                feedback.innerText = isReal ? "❌ Oops! That was a real word." : "❌ Oops! That's a made-up word.";
+                feedback.style.color = "red";
+            }
+            document.getElementById('score-val').innerText = score;
+            setTimeout(nextWord, 1200);
+        }
+
+        function speakWord() {
+            const msg = new SpeechSynthesisUtterance();
+            msg.text = currentWord;
+            msg.lang = 'en-GB'; // British English
+            msg.rate = 0.8;
+            window.speechSynthesis.speak(msg);
+        }
+
+        // Start the game
+        nextWord();
+    </script>
+</body>
+</html>
